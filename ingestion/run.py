@@ -93,6 +93,8 @@ def run(full_refresh: bool = False, max_rows: int | None = None) -> dict:
 def main() -> int:
     load_dotenv()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    for noisy in ("databricks", "urllib3"):
+        logging.getLogger(noisy).setLevel(logging.WARNING)
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--full-refresh", action="store_true")
     parser.add_argument("--max-rows", type=int, default=None)
