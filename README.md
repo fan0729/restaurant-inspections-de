@@ -1,10 +1,13 @@
 # NYC Restaurant Inspections: Data Pipeline
 
+[![Weekly pipeline](https://github.com/fan0729/restaurant-inspections-de/actions/workflows/pipeline.yml/badge.svg)](https://github.com/fan0729/restaurant-inspections-de/actions/workflows/pipeline.yml) [![CI](https://github.com/fan0729/restaurant-inspections-de/actions/workflows/ci.yml/badge.svg)](https://github.com/fan0729/restaurant-inspections-de/actions/workflows/ci.yml)
+
 > Weekly, incremental pipeline for NYC DOHMH restaurant inspection data: **Socrata API → Databricks (Bronze / Silver / Gold with dbt) → Streamlit dashboard**.
 
 🚧 Work in progress, building toward `v1.0.0`. See [`PLAN.md`](PLAN.md) for the roadmap and [`docs/DECISIONS.md`](docs/DECISIONS.md) for design decisions.
 
 ## Links
+- **Weekly exports** (aggregated Gold tables + `status.json`): [`data` branch](https://github.com/fan0729/restaurant-inspections-de/tree/data/data)
 - **dbt docs and lineage graph:** https://fan0729.github.io/restaurant-inspections-de/
 
 ## Quality gates

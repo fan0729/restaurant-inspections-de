@@ -15,6 +15,10 @@ concurrency:
   group: dbt-prod
   cancel-in-progress: false
 
+defaults:
+  run:
+    shell: bash # -eo pipefail, so a failing command before `| tee` fails the step
+
 jobs:
   build:
     runs-on: ubuntu-latest
