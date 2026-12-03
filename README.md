@@ -7,6 +7,7 @@
 🚧 Work in progress, building toward `v1.0.0`. See [`PLAN.md`](PLAN.md) for the roadmap and [`docs/DECISIONS.md`](docs/DECISIONS.md) for design decisions.
 
 ## Links
+- **Live dashboard:** https://restaurant-inspections-de.streamlit.app
 - **Weekly exports** (aggregated Gold tables + `status.json`): [`data` branch](https://github.com/fan0729/restaurant-inspections-de/tree/data/data)
 - **dbt docs and lineage graph:** https://fan0729.github.io/restaurant-inspections-de/
 
