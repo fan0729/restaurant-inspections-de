@@ -2,35 +2,35 @@
 
 ```mermaid
 flowchart LR
-    subgraph src["NYC Open Data"]
-        API["Socrata API<br/>dataset 43nn-pn8j<br/>~294k rows, republished daily"]
+    subgraph SOURCE["NYC Open Data"]
+        API["Socrata API<br/>dataset 43nn-pn8j<br/>about 294k rows, republished daily"]
     end
 
-    subgraph gha["GitHub Actions (weekly cron, Mon 13:00 UTC)"]
+    subgraph ACTIONS["GitHub Actions: weekly cron, Mondays 13:00 UTC"]
         ING["ingestion/run.py<br/>schema-drift check<br/>paged extract + fingerprint"]
         DBT["dbt build<br/>freshness + tests"]
         EXP["scripts/export_gold.py"]
+        FAIL["GitHub Issue<br/>if any step fails"]
     end
 
-    subgraph dbx["Databricks Free Edition (Unity Catalog, Delta)"]
+    subgraph DATABRICKS["Databricks Free Edition: Unity Catalog, Delta"]
         VOL[("bronze.raw_files<br/>Parquet per run")]
         BR[("bronze.inspections_raw<br/>append-only")]
-        SI[("silver<br/>violations / inspections / restaurants")]
-        GO[("gold<br/>star schema + export_* tables")]
+        SI[("silver<br/>violations, inspections, restaurants")]
+        GO[("gold<br/>star schema + export tables")]
     end
 
-    subgraph pub["Published"]
+    subgraph PUBLISHED["Published"]
         DATA["data branch<br/>Parquet + status.json"]
         APP["Streamlit app"]
         DOCS["dbt docs<br/>GitHub Pages"]
-        ISSUE["GitHub Issue<br/>on failure"]
     end
 
-    API --> ING --> VOL -->|"MERGE on _row_hash<br/>(insert-only)"| BR
+    API --> ING --> VOL -->|"insert-only MERGE on _row_hash"| BR
     BR --> DBT --> SI --> GO
     GO --> EXP --> DATA --> APP
     DBT -.-> DOCS
-    gha -.->|"if any step fails"| ISSUE
+    DBT -.-> FAIL
 ```
 
 ## Layers
