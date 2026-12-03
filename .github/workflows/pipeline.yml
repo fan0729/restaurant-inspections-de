@@ -1,0 +1,98 @@
+name: Weekly pipeline
+
+on:
+  schedule:
+    - cron: "0 13 * * 1" # Mondays 13:00 UTC
+  workflow_dispatch:
+    inputs:
+      full_refresh:
+        description: "Re-pull the whole dataset instead of rows changed since the watermark"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write # push exports to the `data` branch (never main)
+  issues: write # open an issue when the run fails
+
+concurrency:
+  group: pipeline
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash # -eo pipefail, so a failing command before `| tee` fails the step
+
+jobs:
+  pipeline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+      DATABRICKS_HTTP_PATH: ${{ secrets.DATABRICKS_HTTP_PATH }}
+      DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+      SOCRATA_APP_TOKEN: ${{ secrets.SOCRATA_APP_TOKEN }}
+      DBT_TARGET: prod
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -e ".[dbt]"
+
+      - name: Ingest to Bronze
+        run: |
+          python -m ingestion.run ${{ inputs.full_refresh && '--full-refresh' || '' }} | tee ingest.json
+          { echo '### Ingestion'; echo '```json'; cat ingest.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: dbt source freshness
+        working-directory: dbt
+        run: dbt source freshness --profiles-dir .
+
+      - name: dbt build (Silver + Gold + tests)
+        working-directory: dbt
+        run: |
+          dbt build --profiles-dir .
+          cp target/run_results.json ../dbt_build_results.json
+
+      - name: Export Gold to Parquet
+        run: |
+          python scripts/export_gold.py --out exports \
+            --ingest-summary ingest.json --dbt-results dbt_build_results.json
+          { echo '### status.json'; echo '```json'; cat exports/status.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publish exports to the data branch
+        run: |
+          # One orphan commit, force-pushed: the branch always holds just the latest
+          # exports, so weekly Parquet files never pile up in Git history.
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch --orphan data-publish
+          mkdir -p data && cp exports/* data/
+          cat > data/README.md <<'MD'
+          # Weekly Gold exports
+          Written by `.github/workflows/pipeline.yml`; do not edit by hand.
+          Aggregated tables only (no raw rows). `status.json` holds the last refresh time,
+          rows loaded and the dbt test result. Source: NYC Open Data, dataset 43nn-pn8j.
+          MD
+          git add -f data # *.parquet is git-ignored on main
+          git commit -q -m "data: weekly refresh $(date -u +%F)"
+          git push -q --force origin HEAD:refs/heads/data
+          echo "Published to the data branch." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Open an issue on failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh label create pipeline-failure --color B60205 \
+            --description "Weekly pipeline run failed" --force
+          body="The weekly pipeline failed on $(date -u '+%F %H:%M UTC'): $RUN_URL"
+          existing=$(gh issue list --label pipeline-failure --state open --json number -q '.[0].number')
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body "Failed again. $body"
+          else
+            gh issue create --title "Weekly pipeline failed" --label pipeline-failure \
+              --body "$body. The exports on the data branch still hold the last good run. Close this issue once a run succeeds."
+          fi

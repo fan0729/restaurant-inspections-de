@@ -1,0 +1,121 @@
+version: 2
+
+models:
+  - name: export_monthly_borough
+    description: >
+      App export. Inspection KPIs by month and borough. Holds sums and counts, not
+      averages, so the app can combine any filter and keep correct weights.
+      Average score = total_score / scored_inspections; share graded A =
+      grade_a_inspections / graded_inspections (A, B and C only; N, Z and P are
+      pending or interim statuses).
+    data_tests:
+      - unique:
+          arguments:
+            column_name: "concat_ws('|', year_month, borough)"
+    columns:
+      - name: year_month
+        description: Inspection month, yyyy-MM.
+        data_tests: [not_null]
+      - name: year
+        description: Inspection year.
+      - name: borough
+        description: Borough, or 'Unknown'.
+        data_tests: [not_null]
+      - name: inspections
+        description: Number of inspections.
+        data_tests: [not_null]
+      - name: scored_inspections
+        description: Inspections with a score.
+      - name: total_score
+        description: Sum of scores (divide by scored_inspections for the average).
+      - name: graded_inspections
+        description: Inspections graded A, B or C.
+      - name: grade_a_inspections
+        description: Inspections graded A.
+      - name: violations
+        description: Violations cited.
+      - name: critical_violations
+        description: Critical violations cited.
+      - name: inspections_with_critical
+        description: Inspections with at least one critical violation.
+
+  - name: export_cuisine_yearly
+    description: App export. Inspection KPIs by cuisine, borough and year, for the cuisine ranking.
+    data_tests:
+      - unique:
+          arguments:
+            column_name: "concat_ws('|', cuisine, borough, cast(year as string))"
+    columns:
+      - name: cuisine
+        description: Cuisine description, or 'Unknown'.
+        data_tests: [not_null]
+      - name: borough
+        description: Borough, or 'Unknown'.
+      - name: year
+        description: Inspection year.
+      - name: restaurants
+        description: Distinct restaurants inspected (not additive across rows).
+      - name: inspections
+        description: Number of inspections.
+      - name: scored_inspections
+        description: Inspections with a score.
+      - name: total_score
+        description: Sum of scores.
+      - name: graded_inspections
+        description: Inspections graded A, B or C.
+      - name: grade_a_inspections
+        description: Inspections graded A.
+      - name: violations
+        description: Violations cited.
+      - name: critical_violations
+        description: Critical violations cited.
+
+  - name: export_violations_yearly
+    description: App export. Citations per violation code, borough and year.
+    columns:
+      - name: violation_code
+        description: DOHMH violation code.
+        data_tests: [not_null]
+      - name: violation_description
+        description: Most recent description of the code.
+      - name: is_critical
+        description: True for critical violations.
+      - name: borough
+        description: Borough, or 'Unknown'.
+      - name: year
+        description: Inspection year.
+      - name: citations
+        description: Number of times the code was cited.
+
+  - name: export_restaurants
+    description: >
+      App export. One summary row per active restaurant for the name lookup:
+      current attributes and inspection summaries only, no violation rows.
+    columns:
+      - name: restaurant_key
+        description: DOHMH restaurant id (camis).
+        data_tests: [unique, not_null]
+      - name: restaurant_name
+        description: Doing-business-as name.
+      - name: cuisine
+        description: Cuisine description.
+      - name: borough
+        description: Borough (null if unknown).
+      - name: zipcode
+        description: Zip code (null if unknown).
+      - name: building
+        description: Building number.
+      - name: street
+        description: Street name.
+      - name: current_grade
+        description: Grade from the most recent graded inspection.
+      - name: current_grade_inspection_date
+        description: Date of that inspection.
+      - name: latest_score
+        description: Score from the most recent scored inspection.
+      - name: first_inspection_date
+        description: Earliest inspection date in the data.
+      - name: last_inspection_date
+        description: Latest inspection date in the data.
+      - name: inspection_count
+        description: Number of inspections.

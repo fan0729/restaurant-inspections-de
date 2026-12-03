@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+defaults:
+  run:
+    shell: bash # -eo pipefail, so a failing command before `| tee` fails the step
+
 jobs:
   secret-scan:
     runs-on: ubuntu-latest
@@ -86,9 +90,17 @@ jobs:
         working-directory: dbt
         env:
           DBT_TARGET: ci
-        run: dbt build --profiles-dir .
+        run: |
+          dbt build --profiles-dir .
+          cp target/run_results.json ../dbt_build_results.json
       - name: Row counts (ci)
         working-directory: dbt
         env:
           DBT_TARGET: ci
         run: dbt run-operation log_row_counts --profiles-dir .
+      - name: Export Gold (ci_gold) to Parquet
+        run: |
+          python scripts/export_gold.py --schema ci_gold --out exports \
+            --ingest-summary run1.json --dbt-results dbt_build_results.json
+          test "$(ls exports/*.parquet | wc -l)" -eq 4
+          python -c "import json; s=json.load(open('exports/status.json')); assert s['dbt_build']['result']=='passed', s"

@@ -21,6 +21,8 @@ models:
     gold:
       +schema: gold
       +materialized: table
+      exports:
+        +tags: ["export"]
 
 seeds:
   restaurant_inspections:

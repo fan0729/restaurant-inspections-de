@@ -15,6 +15,10 @@ concurrency:
   group: bronze-ingestion
   cancel-in-progress: false
 
+defaults:
+  run:
+    shell: bash # -eo pipefail, so a failing command before `| tee` fails the step
+
 jobs:
   ingest:
     runs-on: ubuntu-latest
