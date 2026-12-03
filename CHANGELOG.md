@@ -6,6 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [S
 ## [Unreleased]
 
 ### Added
+- Silver dbt models: `stg_inspections`, `silver_violations`, `silver_inspections`, `silver_restaurants` with key, accepted-values and not-null tests; CI `dbt build` on a sample; manual prod `dbt.yml` workflow; sqlfluff in CI.
 - Bronze ingestion: paged Socrata extract with retries, Parquet landing in a UC volume, insert-only MERGE on a content fingerprint, ingestion state/watermark table, `ingest.yml` manual workflow, CI sample-load job.
 - Connection smoke tests: NYC API sample check, Databricks setup SQL, dbt project with env-only profile, manual `smoke.yml` workflow.
 - Repo foundation: pre-commit (gitleaks, ruff, sqlfluff), CI workflow, PR template, `.env.example`, decision log.

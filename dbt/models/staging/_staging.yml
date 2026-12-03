@@ -1,0 +1,33 @@
+version: 2
+
+models:
+  - name: stg_inspections
+    description: >
+      1:1 typed cleanup of bronze.inspections_raw. Trims strings, turns blanks into
+      nulls, maps the 1900-01-01 "not inspected" date and invalid boroughs /
+      zip codes / coordinates (outside NYC, including 0) to null.
+    columns:
+      - name: row_hash
+        description: Row-version fingerprint from Bronze.
+        data_tests: [unique, not_null]
+      - name: camis
+        description: Restaurant id (DOHMH record id).
+        data_tests: [not_null]
+      - name: borough
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [Manhattan, Brooklyn, Queens, Bronx, Staten Island]
+      - name: grade
+        description: >
+          A/B/C letter grade; N = not yet graded, Z = grade pending,
+          P = grade pending issued on re-opening.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [A, B, C, N, Z, P]
+      - name: critical_flag
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [Critical, Not Critical, Not Applicable]

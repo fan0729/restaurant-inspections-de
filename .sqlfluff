@@ -2,7 +2,7 @@
 dialect = databricks
 templater = jinja
 max_line_length = 120
-exclude_rules = LT05
+exclude_rules = LT05, RF04, ST06
 
 [sqlfluff:templater:jinja]
 apply_dbt_builtins = True

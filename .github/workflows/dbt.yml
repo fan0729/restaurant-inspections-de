@@ -1,0 +1,42 @@
+name: dbt build (prod)
+
+on:
+  workflow_dispatch:
+    inputs:
+      select:
+        description: "dbt selector (empty = whole project)"
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dbt-prod
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+      DATABRICKS_HTTP_PATH: ${{ secrets.DATABRICKS_HTTP_PATH }}
+      DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+      DBT_TARGET: prod
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -e ".[dbt]"
+      - name: dbt build
+        working-directory: dbt
+        run: dbt build --profiles-dir . ${{ inputs.select && format('--select {0}', inputs.select) || '' }}
+      - name: Row counts
+        working-directory: dbt
+        run: |
+          dbt run-operation log_row_counts --profiles-dir . | tee counts.txt
+          echo '### Row counts' >> "$GITHUB_STEP_SUMMARY"
+          grep ' rows' counts.txt | sed -E 's/^[0-9:]+ +/- /' >> "$GITHUB_STEP_SUMMARY" || true
