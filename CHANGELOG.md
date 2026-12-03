@@ -5,7 +5,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [S
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-14
+
+First public release: weekly NYC restaurant inspection pipeline, Socrata API → Databricks (Bronze / Silver / Gold with dbt) → Streamlit dashboard.
+
 ### Added
+- README rewritten for v1.0.0 (pitch, links, architecture, per-layer walkthrough, data quirks, run instructions, decisions); `docs/architecture.md` with a Mermaid diagram.
 - Streamlit dashboard (`app/`): KPIs, monthly trend, borough comparison, cuisine ranking with a minimum sample size, top violations, restaurant lookup, last-refreshed time; reads the weekly exports from the `data` branch. Deployed on Streamlit Community Cloud: https://restaurant-inspections-de.streamlit.app
 - Weekly pipeline (`pipeline.yml`, Mondays 13:00 UTC): ingest, freshness, build, export Gold to Parquet with `status.json`, publish to the `data` branch, open an issue on failure; `export_*` dbt models; `scripts/export_gold.py`; README badges.
 - Quality gates: Bronze source freshness (warn 8 days / error 15) in CI; singular tests for negative scores, A grades above 13 and future dates; reviewed exceptions seed; ingestion schema-drift check against the Socrata metadata API.
@@ -16,4 +21,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [S
 - Repo foundation: pre-commit (gitleaks, ruff, sqlfluff), CI workflow, PR template, `.env.example`, decision log.
 
 ### Fixed
+- `dbt/.user.yml` (local dbt user id) is no longer tracked.
 - Workflows now run with `pipefail`, so a failing command piped into `tee` fails the step.
+
+[Unreleased]: https://github.com/fan0729/restaurant-inspections-de/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/fan0729/restaurant-inspections-de/releases/tag/v1.0.0

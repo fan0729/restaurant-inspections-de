@@ -31,3 +31,6 @@ data/
 .DS_Store
 .idea/
 .vscode/
+
+# dbt local user id
+dbt/.user.yml
