@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# dbt
+dbt/target/
+dbt/dbt_packages/
+dbt/logs/
+logs/
+target/
+
+# Secrets / local config
+.env
+.env.*
+!.env.example
+.databrickscfg
+
+# Local data
+data/
+*.parquet
+!app/data/.gitkeep
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/
