@@ -6,6 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [S
 ## [Unreleased]
 
 ### Added
+- Quality gates: Bronze source freshness (warn 8 days / error 15) in CI; singular tests for negative scores, A grades above 13 and future dates; reviewed exceptions seed; ingestion schema-drift check against the Socrata metadata API.
 - Gold star schema: `fct_inspections`, `fct_violations` (incremental MERGE with change detection and deletes), `dim_restaurant`, `dim_date`, `dim_violation`, `dim_location`; relationships tests; dbt docs published to GitHub Pages (`docs.yml`).
 - Silver dbt models: `stg_inspections`, `silver_violations`, `silver_inspections`, `silver_restaurants` with key, accepted-values and not-null tests; CI `dbt build` on a sample; manual prod `dbt.yml` workflow; sqlfluff in CI.
 - Bronze ingestion: paged Socrata extract with retries, Parquet landing in a UC volume, insert-only MERGE on a content fingerprint, ingestion state/watermark table, `ingest.yml` manual workflow, CI sample-load job.

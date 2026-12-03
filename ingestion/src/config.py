@@ -6,6 +6,7 @@ import os
 from dataclasses import dataclass
 
 SOCRATA_URL = "https://data.cityofnewyork.us/resource/43nn-pn8j.json"
+SOCRATA_METADATA_URL = "https://data.cityofnewyork.us/api/views/43nn-pn8j.json"
 CATALOG = os.getenv("DBX_CATALOG", "restaurant_inspections")
 BRONZE_SCHEMA = os.getenv("DBX_BRONZE_SCHEMA", "bronze")  # CI uses "ci_bronze"
 BRONZE = f"{CATALOG}.{BRONZE_SCHEMA}"
