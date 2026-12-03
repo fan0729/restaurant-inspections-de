@@ -77,6 +77,8 @@ jobs:
           assert r2["rows_fetched"] == 2000, r2
           assert r2["rows_inserted"] == 0, "re-run duplicated rows"
           PY
+      - name: "DEMO: inject a row with a negative score"
+        run: python scripts/run_sql.py scripts/demo_bad_row.sql
       - name: dbt source freshness (ci_bronze)
         working-directory: dbt
         env:
