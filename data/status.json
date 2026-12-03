@@ -1,0 +1,26 @@
+{
+  "last_refreshed_at": "2026-12-03T19:19:07+00:00",
+  "tables": {
+    "export_monthly_borough": 523,
+    "export_cuisine_yearly": 1767,
+    "export_violations_yearly": 2598,
+    "export_restaurants": 31497
+  },
+  "run_url": "https://github.com/fan0729/restaurant-inspections-de/actions/runs/47183343651",
+  "commit": "92625cccf3e10a75ce0230a2356e04d128743bc9",
+  "ingestion": {
+    "load_id": "20261203T191805Z",
+    "mode": "incremental",
+    "rows_fetched": 0,
+    "rows_inserted": 0,
+    "source_row_count": 294422,
+    "is_full_snapshot": false
+  },
+  "dbt_build": {
+    "result": "passed",
+    "counts": {
+      "pass": 89,
+      "success": 15
+    }
+  }
+}
