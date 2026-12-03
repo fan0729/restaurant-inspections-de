@@ -7,6 +7,28 @@ from dataclasses import dataclass
 
 SOCRATA_URL = "https://data.cityofnewyork.us/resource/43nn-pn8j.json"
 CATALOG = os.getenv("DBX_CATALOG", "restaurant_inspections")
+BRONZE_SCHEMA = os.getenv("DBX_BRONZE_SCHEMA", "bronze")  # CI uses "ci_bronze"
+BRONZE = f"{CATALOG}.{BRONZE_SCHEMA}"
+RAW_TABLE = f"{BRONZE}.inspections_raw"
+STATE_TABLE = f"{BRONZE}._ingestion_state"
+SNAPSHOT_TABLE = f"{BRONZE}._snapshot_keys"
+VOLUME = f"{BRONZE}.raw_files"
+VOLUME_DIR = f"/Volumes/{CATALOG}/{BRONZE_SCHEMA}/raw_files/inspections"
+
+# Source columns kept in Bronze, all as raw strings. Anything else the API returns
+# (new columns, nested `location`, computed regions) goes into `_extra_json`.
+BUSINESS_COLUMNS = [
+    "camis", "dba", "boro", "building", "street", "zipcode", "phone",
+    "cuisine_description", "inspection_date", "action", "violation_code",
+    "violation_description", "critical_flag", "score", "grade", "grade_date",
+    "record_date", "inspection_type", "latitude", "longitude", "community_board",
+    "council_district", "census_tract", "bin", "bbl", "nta",
+]  # fmt: skip
+
+# Columns that change on every daily republish without the data changing.
+# They are stored but excluded from the row fingerprint.
+VOLATILE_COLUMNS = {"record_date"}
+IGNORED_FIELDS = {"location"}  # derivable from latitude/longitude
 
 
 @dataclass(frozen=True)
