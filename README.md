@@ -4,6 +4,14 @@
 
 🚧 Work in progress, building toward `v1.0.0`. See [`PLAN.md`](PLAN.md) for the roadmap and [`docs/DECISIONS.md`](docs/DECISIONS.md) for design decisions.
 
+## Links
+- **dbt docs and lineage graph:** https://fan0729.github.io/restaurant-inspections-de/
+
+## Quality gates
+Every PR runs ruff, sqlfluff, pytest and gitleaks, then loads a 2,000-row sample into a separate `ci_bronze` schema and runs `dbt source freshness` and `dbt build` (key, accepted-values and relationships tests, plus singular business-rule tests). Two demo PRs, left open on purpose, show CI going red:
+- [Bad data](https://github.com/fan0729/restaurant-inspections-de/pull/7): a row with a negative score fails `assert_score_not_negative`, and everything downstream is skipped.
+- [Renamed source column](https://github.com/fan0729/restaurant-inspections-de/pull/8): the ingestion schema-drift check stops the run before anything is loaded.
+
 ## Stack
 Python · GitHub Actions · Databricks (Unity Catalog, Delta) · dbt Core · Streamlit · Plotly
 
