@@ -2,7 +2,8 @@ version: 2
 
 sources:
   - name: bronze
-    schema: "{{ var('bronze_schema') }}"
+    # Bronze schema to read from; CI sets DBX_BRONZE_SCHEMA=ci_bronze (small sample).
+    schema: "{{ env_var('DBX_BRONZE_SCHEMA', 'bronze') }}"
     description: Raw, append-only tables written by `python -m ingestion.run`.
     tables:
       - name: inspections_raw
