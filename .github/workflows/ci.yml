@@ -33,13 +33,16 @@ jobs:
         run: |
           ruff check .
           ruff format --check .
+      - name: SQLFluff
+        run: sqlfluff lint dbt/models dbt/macros scripts
       - name: Pytest
         run: |
           if ls ingestion/tests/test_*.py >/dev/null 2>&1; then pytest -q; else echo "no tests yet"; fi
 
   ingestion-sample:
-    # Loads a 2,000-row sample into the separate ci_bronze schema to prove the
-    # extract -> volume -> MERGE path works, without touching production Bronze.
+    # Loads a 2,000-row sample into the separate ci_bronze schema, proves a re-run
+    # inserts nothing, then runs dbt build on the ci target (ci_silver, ...).
+    # Never touches production Bronze/Silver/Gold.
     needs: lint-and-test
     if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
@@ -56,7 +59,7 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-      - run: pip install -e .
+      - run: pip install -e ".[dbt]"
       - name: Reset ci_bronze tables
         run: python scripts/run_sql.py scripts/reset_ci_bronze.sql
       - name: Sample load (first run)
@@ -74,3 +77,13 @@ jobs:
           assert r2["rows_fetched"] == 2000, r2
           assert r2["rows_inserted"] == 0, "re-run duplicated rows"
           PY
+      - name: dbt build (ci target, sample data)
+        working-directory: dbt
+        env:
+          DBT_TARGET: ci
+        run: dbt build --profiles-dir .
+      - name: Row counts (ci)
+        working-directory: dbt
+        env:
+          DBT_TARGET: ci
+        run: dbt run-operation log_row_counts --profiles-dir .

@@ -1,0 +1,23 @@
+version: 2
+
+sources:
+  - name: bronze
+    schema: "{{ var('bronze_schema') }}"
+    description: Raw, append-only tables written by `python -m ingestion.run`.
+    tables:
+      - name: inspections_raw
+        description: >
+          One row per distinct row version seen in the NYC DOHMH Restaurant Inspection
+          Results dataset (43nn-pn8j). All source columns are strings.
+        columns:
+          - name: _row_hash
+            description: Fingerprint of the business content plus an occurrence number.
+            data_tests: [unique, not_null]
+          - name: camis
+            data_tests: [not_null]
+          - name: _load_id
+            data_tests: [not_null]
+      - name: _snapshot_keys
+        description: Fingerprints present in the most recent complete snapshot.
+      - name: _ingestion_state
+        description: One row per ingestion run.

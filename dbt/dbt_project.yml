@@ -8,3 +8,16 @@ macro-paths: ["macros"]
 test-paths: ["tests"]
 target-path: "target"
 clean-targets: ["target", "dbt_packages"]
+
+vars:
+  # Bronze schema to read from. CI points this at the small ci_bronze sample.
+  bronze_schema: "{{ env_var('DBX_BRONZE_SCHEMA', 'bronze') }}"
+
+models:
+  restaurant_inspections:
+    staging:
+      +schema: silver
+      +materialized: view
+    silver:
+      +schema: silver
+      +materialized: table

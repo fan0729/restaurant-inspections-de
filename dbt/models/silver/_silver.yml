@@ -1,0 +1,81 @@
+version: 2
+
+models:
+  - name: silver_violations
+    description: >
+      Current state, one row per violation row (grain: row_hash). Superseded row
+      versions (same natural key, newer version active) are removed; rows that
+      aged out of the source are kept with is_active = false.
+    columns:
+      - name: row_hash
+        description: Row-version fingerprint (primary key).
+        data_tests: [unique, not_null]
+      - name: violation_key
+        description: >
+          Natural key camis + inspection_date + inspection_type + violation_code.
+          Not unique: the source contains exact duplicate violation rows.
+        data_tests: [not_null]
+      - name: inspection_id
+        description: Hash of camis + inspection_date + inspection_type.
+        data_tests: [not_null]
+      - name: camis
+        data_tests: [not_null]
+      - name: is_critical
+        description: True when critical_flag = 'Critical'.
+      - name: critical_flag
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [Critical, Not Critical, Not Applicable]
+      - name: is_active
+        description: False when the row is no longer in the latest full source snapshot.
+        data_tests: [not_null]
+
+  - name: silver_inspections
+    description: One row per inspection (camis + inspection_date + inspection_type).
+    columns:
+      - name: inspection_id
+        description: Primary key; hash of camis + inspection_date + inspection_type.
+        data_tests: [unique, not_null]
+      - name: camis
+        data_tests: [not_null]
+      - name: inspection_date
+        data_tests: [not_null]
+      - name: inspection_type
+        data_tests: [not_null]
+      - name: score
+        description: Inspection score (lower is better). Null for some inspection types.
+      - name: grade
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [A, B, C, N, Z, P]
+      - name: violation_count
+        description: Number of violation rows with a violation code.
+        data_tests: [not_null]
+      - name: has_critical_violation
+        description: True if any violation in the inspection was critical.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [true, false]
+                quote: false
+      - name: is_active
+        data_tests: [not_null]
+
+  - name: silver_restaurants
+    description: One current row per restaurant (camis).
+    columns:
+      - name: camis
+        description: Primary key.
+        data_tests: [unique, not_null]
+      - name: borough
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [Manhattan, Brooklyn, Queens, Bronx, Staten Island]
+      - name: is_not_yet_inspected
+        description: True for restaurants with only the 1900-01-01 placeholder row.
+      - name: is_active
+        data_tests: [not_null]

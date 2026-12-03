@@ -22,8 +22,8 @@ dbt = [
 ]
 dev = [
     "pytest>=8.0",
-    "ruff>=0.6",
-    "sqlfluff>=3.0",
+    "ruff==0.17.6",
+    "sqlfluff==4.5.0",
     "pre-commit>=3.7",
 ]
 
