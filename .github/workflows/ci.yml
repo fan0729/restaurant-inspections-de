@@ -36,3 +36,41 @@ jobs:
       - name: Pytest
         run: |
           if ls ingestion/tests/test_*.py >/dev/null 2>&1; then pytest -q; else echo "no tests yet"; fi
+
+  ingestion-sample:
+    # Loads a 2,000-row sample into the separate ci_bronze schema to prove the
+    # extract -> volume -> MERGE path works, without touching production Bronze.
+    needs: lint-and-test
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    concurrency: ci-databricks
+    env:
+      DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+      DATABRICKS_HTTP_PATH: ${{ secrets.DATABRICKS_HTTP_PATH }}
+      DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+      SOCRATA_APP_TOKEN: ${{ secrets.SOCRATA_APP_TOKEN }}
+      DBX_BRONZE_SCHEMA: ci_bronze
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -e .
+      - name: Reset ci_bronze tables
+        run: python scripts/run_sql.py scripts/reset_ci_bronze.sql
+      - name: Sample load (first run)
+        run: python -m ingestion.run --max-rows 2000 | tee run1.json
+      - name: Sample load (re-run must insert 0 rows)
+        run: |
+          python -m ingestion.run --max-rows 2000 | tee run2.json
+          python - <<'PY'
+          import json
+          r1 = json.load(open("run1.json"))
+          r2 = json.load(open("run2.json"))
+          print("run1 fetched", r1["rows_fetched"], "inserted", r1["rows_inserted"])
+          print("run2 fetched", r2["rows_fetched"], "inserted", r2["rows_inserted"])
+          assert r1["rows_inserted"] == 2000, "first run should insert the sample"
+          assert r2["rows_fetched"] == 2000, r2
+          assert r2["rows_inserted"] == 0, "re-run duplicated rows"
+          PY
