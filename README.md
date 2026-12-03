@@ -18,6 +18,13 @@ Every PR runs ruff, sqlfluff, pytest and gitleaks, then loads a 2,000-row sample
 ## Stack
 Python · GitHub Actions · Databricks (Unity Catalog, Delta) · dbt Core · Streamlit · Plotly
 
+## Run the dashboard locally
+```bash
+pip install -e ".[app]"
+streamlit run app/streamlit_app.py
+```
+It reads the latest weekly exports from the `data` branch; no credentials are needed.
+
 ## Local setup
 ```bash
 python -m venv .venv && source .venv/bin/activate

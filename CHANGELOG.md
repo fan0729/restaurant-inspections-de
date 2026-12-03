@@ -6,6 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioning: [S
 ## [Unreleased]
 
 ### Added
+- Streamlit dashboard (`app/`): KPIs, monthly trend, borough comparison, cuisine ranking with a minimum sample size, top violations, restaurant lookup, last-refreshed time; reads the weekly exports from the `data` branch.
 - Weekly pipeline (`pipeline.yml`, Mondays 13:00 UTC): ingest, freshness, build, export Gold to Parquet with `status.json`, publish to the `data` branch, open an issue on failure; `export_*` dbt models; `scripts/export_gold.py`; README badges.
 - Quality gates: Bronze source freshness (warn 8 days / error 15) in CI; singular tests for negative scores, A grades above 13 and future dates; reviewed exceptions seed; ingestion schema-drift check against the Socrata metadata API.
 - Gold star schema: `fct_inspections`, `fct_violations` (incremental MERGE with change detection and deletes), `dim_restaurant`, `dim_date`, `dim_violation`, `dim_location`; relationships tests; dbt docs published to GitHub Pages (`docs.yml`).
