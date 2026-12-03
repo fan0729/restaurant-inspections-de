@@ -16,12 +16,14 @@ SNAPSHOT_TABLE = f"{BRONZE}._snapshot_keys"
 VOLUME = f"{BRONZE}.raw_files"
 VOLUME_DIR = f"/Volumes/{CATALOG}/{BRONZE_SCHEMA}/raw_files/inspections"
 
+# DEMO ONLY (never merged): pretends the API renamed grade_date -> grade_issued_date,
+# so the schema-drift check sees an expected column the source does not publish.
 # Source columns kept in Bronze, all as raw strings. Anything else the API returns
 # (new columns, nested `location`, computed regions) goes into `_extra_json`.
 BUSINESS_COLUMNS = [
     "camis", "dba", "boro", "building", "street", "zipcode", "phone",
     "cuisine_description", "inspection_date", "action", "violation_code",
-    "violation_description", "critical_flag", "score", "grade", "grade_date",
+    "violation_description", "critical_flag", "score", "grade", "grade_issued_date",
     "record_date", "inspection_type", "latitude", "longitude", "community_board",
     "council_district", "census_tract", "bin", "bbl", "nta",
 ]  # fmt: skip
