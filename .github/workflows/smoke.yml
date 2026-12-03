@@ -1,0 +1,49 @@
+name: Connection smoke tests
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_setup:
+        description: "Also run scripts/setup_databricks.sql (create catalog, schemas, volume)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  api:
+    name: NYC Open Data API (5 rows)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -e .
+      - run: python -m ingestion.src.smoke_check --limit 5
+        env:
+          SOCRATA_APP_TOKEN: ${{ secrets.SOCRATA_APP_TOKEN }}
+
+  databricks:
+    name: Databricks (setup + dbt debug)
+    runs-on: ubuntu-latest
+    env:
+      DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+      DATABRICKS_HTTP_PATH: ${{ secrets.DATABRICKS_HTTP_PATH }}
+      DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+      DBT_TARGET: ci
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -e ".[dbt]"
+      - name: Run setup_databricks.sql
+        if: ${{ inputs.run_setup }}
+        run: python scripts/run_sql.py scripts/setup_databricks.sql
+      - name: dbt debug
+        working-directory: dbt
+        run: dbt debug --profiles-dir .
