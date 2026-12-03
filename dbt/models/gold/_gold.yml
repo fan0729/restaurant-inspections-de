@@ -1,0 +1,264 @@
+version: 2
+
+models:
+  - name: dim_date
+    description: Calendar dimension, one row per day from the earliest inspection or grade date to the end of the current year.
+    columns:
+      - name: date_key
+        description: Primary key, integer yyyymmdd.
+        data_tests: [unique, not_null]
+      - name: calendar_date
+        description: The calendar day.
+        data_tests: [unique, not_null]
+      - name: year
+        description: Calendar year.
+      - name: quarter
+        description: Calendar quarter (1-4).
+      - name: month
+        description: Month number (1-12).
+      - name: month_name
+        description: Full month name, e.g. January.
+      - name: year_month
+        description: Month as yyyy-MM, handy for monthly trends.
+      - name: week_of_year
+        description: ISO week number.
+      - name: day_of_week
+        description: Day of week, 1 = Sunday ... 7 = Saturday.
+      - name: day_name
+        description: Full day name, e.g. Monday.
+      - name: is_weekend
+        description: True on Saturday and Sunday.
+
+  - name: dim_location
+    description: >
+      One row per borough + zip code where a restaurant is located. Missing
+      borough or zip code is an explicit 'Unknown' value, so every fact row
+      has a location.
+    columns:
+      - name: location_key
+        description: Primary key; hash of borough + zip code (with 'Unknown' for missing values).
+        data_tests: [unique, not_null]
+      - name: borough
+        description: NYC borough, or 'Unknown'.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [Manhattan, Brooklyn, Queens, Bronx, Staten Island, Unknown]
+      - name: zipcode
+        description: Five-digit zip code, or 'Unknown'.
+        data_tests: [not_null]
+      - name: is_borough_unknown
+        description: True when the source borough was blank or invalid.
+      - name: is_zipcode_unknown
+        description: True when the source zip code was blank or not five digits.
+
+  - name: dim_violation
+    description: >
+      One row per violation code. When the source rewords a code's description,
+      the wording from the most recent inspection is used.
+    columns:
+      - name: violation_code
+        description: Primary key; DOHMH violation code, e.g. 10F.
+        data_tests: [unique, not_null]
+      - name: violation_description
+        description: Most recent description of the violation.
+      - name: critical_flag
+        description: Critical, Not Critical or Not Applicable (most recent value).
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [Critical, Not Critical, Not Applicable]
+      - name: is_critical
+        description: True when critical_flag = 'Critical'.
+      - name: first_cited_date
+        description: Earliest inspection date this code was cited.
+      - name: last_cited_date
+        description: Latest inspection date this code was cited.
+      - name: times_cited
+        description: Number of violation rows with this code in Silver.
+
+  - name: dim_restaurant
+    description: One row per restaurant (camis), type 1 (current attributes only).
+    columns:
+      - name: restaurant_key
+        description: Primary key; the DOHMH restaurant id (camis).
+        data_tests: [unique, not_null]
+      - name: restaurant_name
+        description: Doing-business-as name.
+      - name: cuisine
+        description: Cuisine description from DOHMH.
+      - name: building
+        description: Building number.
+      - name: street
+        description: Street name.
+      - name: phone
+        description: Phone number as published.
+      - name: borough
+        description: NYC borough (null if unknown).
+      - name: zipcode
+        description: Five-digit zip code (null if unknown).
+      - name: location_key
+        description: Foreign key to dim_location.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_location')
+                field: location_key
+      - name: latitude
+        description: Latitude, null if outside the NYC bounding box.
+      - name: longitude
+        description: Longitude, null if outside the NYC bounding box.
+      - name: nta
+        description: Neighborhood Tabulation Area code.
+      - name: community_board
+        description: Community board.
+      - name: council_district
+        description: City council district.
+      - name: current_grade
+        description: Grade from the most recent graded inspection.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [A, B, C, N, Z, P]
+      - name: current_grade_inspection_date
+        description: Date of the inspection that gave current_grade.
+      - name: latest_score
+        description: Score from the most recent scored inspection.
+      - name: first_inspection_date
+        description: Earliest inspection date in the data.
+      - name: last_inspection_date
+        description: Latest inspection date in the data.
+      - name: inspection_count
+        description: Number of distinct inspections.
+      - name: is_not_yet_inspected
+        description: True for restaurants with no inspection yet (source date 1900-01-01).
+      - name: is_active
+        description: False when the restaurant is no longer in the latest source snapshot.
+        data_tests: [not_null]
+
+  - name: fct_inspections
+    description: >
+      Fact table, grain = one inspection (camis + inspection_date + inspection_type).
+      Incremental MERGE on inspection_id; changed rows are updated, removed ones deleted.
+    columns:
+      - name: inspection_id
+        description: Primary key; hash of camis + inspection_date + inspection_type.
+        data_tests: [unique, not_null]
+      - name: restaurant_key
+        description: Foreign key to dim_restaurant.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_restaurant')
+                field: restaurant_key
+      - name: location_key
+        description: Foreign key to dim_location (the restaurant's current location).
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_location')
+                field: location_key
+      - name: inspection_date_key
+        description: Foreign key to dim_date.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: inspection_date
+        description: Date of the inspection.
+      - name: inspection_type
+        description: Program and type, e.g. "Cycle Inspection / Initial Inspection".
+      - name: is_reinspection
+        description: True when the inspection type is a re-inspection.
+      - name: score
+        description: Inspection score; lower is better. Null for some inspection types.
+      - name: grade
+        description: Letter grade (A/B/C) or status code (N, Z, P); null when not graded.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [A, B, C, N, Z, P]
+      - name: grade_date
+        description: Date the grade was issued.
+      - name: action
+        description: Action taken by DOHMH after the inspection.
+      - name: violation_count
+        description: Number of violations cited.
+        data_tests: [not_null]
+      - name: critical_violation_count
+        description: Number of critical violations cited.
+        data_tests: [not_null]
+      - name: has_critical_violation
+        description: True if any cited violation was critical.
+        data_tests: [not_null]
+      - name: is_active
+        description: False when the inspection has aged out of the source.
+        data_tests: [not_null]
+      - name: record_hash
+        description: Hash of all columns; the MERGE only updates rows whose hash changed.
+
+  - name: fct_violations
+    description: >
+      Fact table, grain = one cited violation. Inspections with no violations have
+      no rows here. Incremental MERGE on violation_id.
+    columns:
+      - name: violation_id
+        description: Primary key; the Silver row fingerprint (row_hash).
+        data_tests: [unique, not_null]
+      - name: inspection_id
+        description: Foreign key to fct_inspections.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('fct_inspections')
+                field: inspection_id
+      - name: restaurant_key
+        description: Foreign key to dim_restaurant.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_restaurant')
+                field: restaurant_key
+      - name: location_key
+        description: Foreign key to dim_location.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_location')
+                field: location_key
+      - name: inspection_date_key
+        description: Foreign key to dim_date.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: violation_code
+        description: Foreign key to dim_violation.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_violation')
+                field: violation_code
+      - name: inspection_date
+        description: Date of the inspection that cited the violation.
+      - name: critical_flag
+        description: Critical, Not Critical or Not Applicable, as cited.
+      - name: is_critical
+        description: True when critical_flag = 'Critical'.
+      - name: is_active
+        description: False when the row has aged out of the source.
+        data_tests: [not_null]
+      - name: record_hash
+        description: Hash of all columns; the MERGE only updates rows whose hash changed.
