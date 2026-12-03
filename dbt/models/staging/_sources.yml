@@ -7,6 +7,14 @@ sources:
     description: Raw, append-only tables written by `python -m ingestion.run`.
     tables:
       - name: inspections_raw
+        config:
+          # _loaded_at only moves when a run inserts new row versions. The source changes
+          # daily, so a weekly run always inserts some; 8+ days without new rows means the
+          # pipeline (or the source) stopped.
+          loaded_at_field: _loaded_at
+          freshness:
+            warn_after: {count: 8, period: day}
+            error_after: {count: 15, period: day}
         description: >
           One row per distinct row version seen in the NYC DOHMH Restaurant Inspection
           Results dataset (43nn-pn8j). All source columns are strings.

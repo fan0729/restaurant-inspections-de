@@ -18,7 +18,7 @@ from datetime import UTC, datetime
 
 from dotenv import load_dotenv
 
-from ingestion.src import extract, load, transform, watermark
+from ingestion.src import extract, load, schema_check, transform, watermark
 from ingestion.src.config import databricks_settings
 
 log = logging.getLogger("ingestion")
@@ -33,6 +33,8 @@ def run(full_refresh: bool = False, max_rows: int | None = None) -> dict:
     started = datetime.now(UTC)
     load_id = started.strftime("%Y%m%dT%H%M%SZ")
     mode = "sample" if max_rows else ("full_refresh" if full_refresh else "incremental")
+    # Fail fast, before touching Databricks, if the source columns drifted.
+    schema_check.check_schema()
 
     with (
         sql.connect(

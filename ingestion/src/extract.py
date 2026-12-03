@@ -29,11 +29,15 @@ def build_params(offset: int, page_size: int, watermark: str | None) -> dict[str
 
 
 def _get(
-    http: requests.Session, params: dict[str, str], retries: int, backoff: float
-) -> list[dict]:
+    http: requests.Session,
+    params: dict[str, str],
+    retries: int,
+    backoff: float,
+    url: str = SOCRATA_URL,
+):
     for attempt in range(1, retries + 1):
         try:
-            resp = http.get(SOCRATA_URL, params=params, headers=socrata_headers(), timeout=120)
+            resp = http.get(url, params=params, headers=socrata_headers(), timeout=120)
             if resp.status_code in RETRY_STATUSES:
                 raise requests.HTTPError(f"retryable status {resp.status_code}", response=resp)
             resp.raise_for_status()

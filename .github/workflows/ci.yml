@@ -34,7 +34,7 @@ jobs:
           ruff check .
           ruff format --check .
       - name: SQLFluff
-        run: sqlfluff lint dbt/models dbt/macros scripts
+        run: sqlfluff lint dbt/models dbt/macros dbt/tests scripts
       - name: Pytest
         run: |
           if ls ingestion/tests/test_*.py >/dev/null 2>&1; then pytest -q; else echo "no tests yet"; fi
@@ -77,6 +77,11 @@ jobs:
           assert r2["rows_fetched"] == 2000, r2
           assert r2["rows_inserted"] == 0, "re-run duplicated rows"
           PY
+      - name: dbt source freshness (ci_bronze)
+        working-directory: dbt
+        env:
+          DBT_TARGET: ci
+        run: dbt source freshness --profiles-dir .
       - name: dbt build (ci target, sample data)
         working-directory: dbt
         env:

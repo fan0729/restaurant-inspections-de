@@ -1,0 +1,2 @@
+rule,camis,inspection_date,inspection_type,reason
+grade_a_score_above_13,50050528,2024-03-05,Cycle Inspection / Re-inspection,"Source shows grade A with score 27 on a re-inspection (2 identical rows). Checked against the live API on 2026-12-03; kept as published and allow-listed."

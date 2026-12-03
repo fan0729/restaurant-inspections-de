@@ -1,0 +1,21 @@
+version: 2
+
+seeds:
+  - name: known_data_exceptions
+    description: >
+      Source rows that break a business rule but were reviewed and accepted as
+      published. Singular tests skip these rows; any new violation still fails.
+    config:
+      column_types:
+        rule: string
+        camis: string
+        inspection_date: date
+        inspection_type: string
+        reason: string
+    columns:
+      - name: rule
+        description: Name of the singular test the row is exempt from.
+        data_tests: [not_null]
+      - name: reason
+        description: Why the row was accepted, and when it was checked.
+        data_tests: [not_null]
